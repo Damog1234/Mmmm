@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GENLAYER ROLE CHECKER</title>
+    <style>
+        :root { --discord: #5865F2; --bg: #0d1117; }
+        body { font-family: 'Arial Black', sans-serif; background: var(--bg); color: white; text-align: center; padding: 15px; margin: 0; }
+        #status { font-size: 0.9rem; color: #33FF33; margin-bottom: 15px; }
+
+        /* THE BOLD ROLE LEGEND */
+        .legend-box { background: #000; border: 2px solid #334155; padding: 15px; border-radius: 12px; max-width: 550px; margin: 0 auto 20px auto; text-align: left; }
+        .lg-item { display: block; font-size: 1.1rem; margin: 8px 0; font-weight: 900; border-left: 6px solid; padding-left: 15px; }
+        .mol { color: #FFFF00; border-color: #FFFF00; } 
+        .neu { color: #FF9900; border-color: #FF9900; } 
+        .syn { color: #00D2FF; border-color: #00D2FF; } 
+        .bra { color: #CC00FF; border-color: #CC00FF; } 
+        .sin { color: #33FF33; border-color: #33FF33; }
+
+        .main-card { max-width: 550px; margin: auto; background: #161b22; padding: 35px 20px; border-radius: 25px; border: 5px solid var(--discord); position: relative; }
+        h1 { font-size: 2.2rem; margin-top: 0; letter-spacing: -1px; text-transform: uppercase; }
+        input { width: 88%; padding: 18px; border-radius: 12px; border: 3px solid #334155; background: #010409; color: white; font-size: 1.4rem; margin-bottom: 15px; text-align: center; font-weight: bold; }
+        .btn-search { background: var(--discord); color: white; border: none; padding: 18px; width: 95%; border-radius: 12px; font-weight: 900; font-size: 1.5rem; cursor: pointer; text-transform: uppercase; }
+
+        /* SUGGESTIONS */
+        #suggestions { background: #1c2128; border: 3px solid var(--discord); border-radius: 12px; position: absolute; width: 90%; left: 5%; z-index: 100; display: none; text-align: left; }
+        .s-item { padding: 15px; cursor: pointer; border-bottom: 1px solid #334155; font-weight: bold; }
+
+        /* BIG RESULT CARD */
+        #result { margin-top: 30px; padding: 40px 20px; background: #000; border-radius: 25px; border: 10px solid #fff; display: none; transition: 0.3s; }
+        .avatar { width: 140px; height: 140px; border-radius: 50%; border: 5px solid #fff; margin-bottom: 20px; }
+        .res-name { font-size: 3.5rem; font-weight: 900; display: block; text-transform: uppercase; line-height: 0.9; }
+        .res-stats { font-size: 1.6rem; color: #8b949e; margin-top: 15px; font-weight: bold; }
+        .res-role { font-size: 2.8rem; font-weight: 900; display: block; margin-top: 20px; letter-spacing: 2px; }
+        .btn-copy { background: #fff; color: #000; border: none; padding: 18px; width: 100%; border-radius: 10px; font-weight: 900; cursor: pointer; margin-top: 30px; font-size: 1.2rem; text-transform: uppercase; }
+    </style>
+</head>
+<body>
+
+    <div id="status">⚡ Connecting to Live GenLayer Data...</div>
+
+    <div class="legend-box">
+        <span class="lg-item mol">MOLECULE: LVL 1-6</span>
+        <span class="lg-item neu">NEURON: LVL 7-17</span>
+        <span class="lg-item syn">SYNAPSE: LVL 18-35</span>
+        <span class="lg-item bra">BRAIN: LVL 36-53</span>
+        <span class="lg-item sin">SINGULARITY: LVL 54+</span>
+    </div>
+
+    <div class="main-card">
+        <h1>GENLAYER ROLE CHECKER</h1>
+        <input type="text" id="userInput" placeholder="USER NAME..." oninput="handleTyping()">
+        <div id="suggestions"></div>
+        <button class="btn-search" onclick="doSearch()">CHECK LIVE RANK 🔍</button>
+
+        <div id="result">
+            <img id="resImg" class="avatar" src="">
+            <span id="resName" class="res-name"></span>
+            <div class="res-stats">
+                RANK #<span id="resRnk"></span> | LEVEL <span id="resLvl"></span>
+            </div>
+            <span id="resRole" class="res-role"></span>
+            <button class="btn-copy" onclick="copyStats()">📋 COPY FOR DISCORD</button>
+        </div>
+    </div>
+
+    <script>
+        const SID = "1237055789441487021";
+        let players = [];
+
+        async function syncData() {
+            const status = document.getElementById('status');
+            const proxy = "https://api.allorigins.win/get?url=";
+            
+            // PRIORITY: Get Top 1000 users immediately
+            for(let p=0; p<10; p++) {
+                try {
+                    const ts = Date.now();
+                    const url = `${proxy}${encodeURIComponent(`https://mee6.xyz/api/plugins/levels/leaderboard/${SID}?page=${p}&cb=${ts}`)}`;
+                    const res = await fetch(url);
+                    const json = await res.json();
+                    const data = JSON.parse(json.contents);
+                    if(!data.players || data.players.length === 0) break;
+                    players = [...players, ...data.players];
+                    status.innerText = `✅ LIVE SYNC: ${players.length} USERS FOUND`;
+                } catch(e) { break; }
+            }
+        }
+
+        function getRole(lvl) {
+            if (lvl >= 54) return { n: "SINGULARITY", c: "#33FF33", cls: "sin" };
+            if (lvl >= 36) return { n: "BRAIN", c: "#CC00FF", cls: "bra" };
+            if (lvl >= 18) return { n: "SYNAPSE", c: "#00D2FF", cls: "syn" };
+            if (lvl >= 7) return { n: "NEURON", c: "#FF9900", cls: "neu" };
+            return { n: "MOLECULE", c: "#FFFF00", cls: "mol" };
+        }
+
+        function handleTyping() {
+            const val = document.
